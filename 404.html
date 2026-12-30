@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'self'; script-src 'sha256-mv9b54SpyO+xXrbdH3AUmw2YOBNepeDzalGvt7fzsu8=' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width"><script>(() => {
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'self'; script-src 'sha256-irTJ0+J+sgpIB2bZ2yh+XExAp+8dLFyyk12gXp1U6O8=' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width"><script>(() => {
   const key = 'forsakesoul-theme';
   const system = matchMedia('(prefers-color-scheme: dark)');
   let mode = 'auto';
@@ -12,6 +12,34 @@
   apply();
   system.addEventListener('change', apply);
   document.addEventListener('DOMContentLoaded', () => {
+    const header = document.querySelector('body > header');
+    if (header) {
+      let height = header.offsetHeight;
+      let edge = Math.max(0, scrollY);
+      const setHidden = hidden => header.classList.toggle('nav-hidden', hidden);
+      const measure = () => {
+        height = header.offsetHeight;
+        document.documentElement.style.setProperty('--nav-height', height + 'px');
+      };
+      measure();
+      new ResizeObserver(measure).observe(header);
+      header.addEventListener('focusin', () => setHidden(false));
+      addEventListener('scroll', () => {
+        // Clamp elastic scrolling on touch devices and ignore small direction changes.
+        const bottom = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+        const y = Math.min(bottom, Math.max(0, scrollY));
+        if (y <= height || header.querySelector(':focus-visible')) {
+          setHidden(false);
+          edge = y;
+        } else if (header.classList.contains('nav-hidden')) {
+          edge = Math.max(edge, y);
+          if (edge - y >= 8) { setHidden(false); edge = y; }
+        } else {
+          edge = Math.min(edge, y);
+          if (y - edge >= 18) { setHidden(true); edge = y; }
+        }
+      }, {passive:true});
+    }
     const select = document.querySelector('#theme');
     select.value = mode;
     select.parentElement.hidden = false;
@@ -40,4 +68,4 @@
     }
   });
 })();
-</script><title>找不到页面 · Forsakesoul</title><meta name="description" content="Forsakesoul 的独立开发作品、使用指南和技术文章。"><meta name="robots" content="noindex"><link rel="icon" href="/mark.svg"><link rel="alternate" type="application/rss+xml" title="Forsakesoul" href="https://forsakesoul.cc/rss.xml"><link rel="stylesheet" href="/_astro/Base.JoDAXoYf.css"></head><body><a class="skip" href="#main">跳到正文</a><header><a class="brand" href="https://forsakesoul.cc/"><img src="/mark.svg" alt="" width="32" height="32">Forsakesoul</a><nav><a href="https://forsakesoul.cc/">首页</a><a href="https://forsakesoul.cc/projects/">产品</a><a href="https://forsakesoul.cc/downloads/">下载</a><a href="https://forsakesoul.cc/docs/">文档</a><a href="https://forsakesoul.cc/blog/">博客</a><a href="https://forsakesoul.cc/about/">关于</a></nav></header><main id="main"><section class="hero"><div><small>404</small><h1>找不到这个页面</h1><p>链接可能已过期。试试搜索文章，或从文档和产品目录继续查找。</p><a class="btn" href="https://forsakesoul.cc/">返回首页 →</a><a class="git" href="https://forsakesoul.cc/projects/">浏览产品</a><a class="git" href="https://forsakesoul.cc/blog/">搜索文章</a><a class="git" href="https://forsakesoul.cc/docs/">查阅文档</a></div></section></main><footer><span>© 2026 Forsakesoul</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">辽ICP备2026026516号-1</a><!--email_off--><a href="mailto:lfc060725@gmail.com">联系邮箱 · lfc060725@gmail.com</a><!--/email_off--><a href="https://forsakesoul.cc/rss.xml">RSS</a><a href="https://github.com/forsakesoul">GitHub ↗</a><label hidden>外观 <select id="theme"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></footer></body></html>
+</script><title>找不到页面 · Forsakesoul</title><meta name="description" content="Forsakesoul 的独立开发作品、使用指南和技术文章。"><meta name="robots" content="noindex"><link rel="icon" href="/mark.svg"><link rel="alternate" type="application/rss+xml" title="Forsakesoul" href="https://forsakesoul.cc/rss.xml"><link rel="stylesheet" href="/_astro/Base.x1QWjqVA.css"></head><body><a class="skip" href="#main">跳到正文</a><header><a class="brand" href="https://forsakesoul.cc/"><img src="/mark.svg" alt="" width="32" height="32">Forsakesoul</a><nav><a href="https://forsakesoul.cc/">首页</a><a href="https://forsakesoul.cc/projects/">产品</a><a href="https://forsakesoul.cc/downloads/">下载</a><a href="https://forsakesoul.cc/docs/">文档</a><a href="https://forsakesoul.cc/blog/">博客</a><a href="https://forsakesoul.cc/about/">关于</a></nav></header><main id="main"><section class="hero"><div><small>404</small><h1>找不到这个页面</h1><p>链接可能已过期。试试搜索文章，或从文档和产品目录继续查找。</p><a class="btn" href="https://forsakesoul.cc/">返回首页 →</a><a class="git" href="https://forsakesoul.cc/projects/">浏览产品</a><a class="git" href="https://forsakesoul.cc/blog/">搜索文章</a><a class="git" href="https://forsakesoul.cc/docs/">查阅文档</a></div></section></main><footer><span>© 2026 Forsakesoul</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">辽ICP备2026026516号-1</a><!--email_off--><a href="mailto:lfc060725@gmail.com">联系邮箱 · lfc060725@gmail.com</a><!--/email_off--><a href="https://forsakesoul.cc/now/">近况</a><a href="https://forsakesoul.cc/uses/">工具</a><a href="https://forsakesoul.cc/changelog/">更新</a><a href="https://forsakesoul.cc/rss.xml">RSS</a><a href="https://forsakesoul.cc/privacy/">隐私说明</a><a href="https://github.com/forsakesoul">GitHub ↗</a><label hidden>外观 <select id="theme"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></footer></body></html>
