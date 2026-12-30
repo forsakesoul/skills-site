@@ -1,15 +1,39 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'self'; script-src 'sha256-irTJ0+J+sgpIB2bZ2yh+XExAp+8dLFyyk12gXp1U6O8=' 'sha256-bdCGEMQ9HGE7+Xf8aIz/z+gvaS/bhgeoh7QdBvodCmA=' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self' https://forsakesoul.cc/product-data.json; media-src 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width"><script>(() => {
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'self'; script-src 'sha256-g/LNMfwjWZh73Q5n5kIPoKy9a+JIAIbQPdZ8apG9B1I=' 'sha256-bdCGEMQ9HGE7+Xf8aIz/z+gvaS/bhgeoh7QdBvodCmA=' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self' https://forsakesoul.cc/product-data.json; media-src 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width"><script>(() => {
   const key = 'forsakesoul-theme';
   const system = matchMedia('(prefers-color-scheme: dark)');
+  const shared = /(^|\.)forsakesoul\.cc$/.test(location.hostname);
+  const valid = value => ['auto', 'dark', 'light'].includes(value);
   let mode = 'auto';
-  try {
-    const saved = localStorage.getItem(key);
-    if (saved === 'dark' || saved === 'light') mode = saved;
-  } catch {}
   function apply() {
     document.documentElement.dataset.theme = mode === 'auto' ? (system.matches ? 'dark' : 'light') : mode;
+    const select = document.querySelector('#theme');
+    if (select) select.value = mode;
   }
-  apply();
+  function save(value) {
+    if (!valid(value)) return;
+    mode = value;
+    apply();
+    try { localStorage.setItem(key, mode); } catch {}
+    if (shared) {
+      try { document.cookie = key + '=' + mode + '; Domain=forsakesoul.cc; Path=/; Max-Age=31536000; Secure; SameSite=Lax'; } catch {}
+    }
+  }
+  function restore() {
+    let cookie, local;
+    try { if (shared) cookie = document.cookie.split(/; */).find(pair => pair.startsWith(key + '='))?.slice(key.length + 1); } catch {}
+    try { local = localStorage.getItem(key); } catch {}
+    // Migrate an explicit legacy choice, but never overwrite another site's choice with a default.
+    if (valid(cookie)) {
+      mode = cookie;
+      if (local !== mode) try { localStorage.setItem(key, mode); } catch {}
+    } else if (valid(local)) return save(local);
+    apply();
+  }
+  restore();
+  addEventListener('pageshow', restore);
+  addEventListener('focus', restore);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) restore(); });
+  addEventListener('storage', event => { if (event.key === key) restore(); });
   system.addEventListener('change', apply);
   document.addEventListener('DOMContentLoaded', () => {
     const header = document.querySelector('body > header');
@@ -43,11 +67,7 @@
     const select = document.querySelector('#theme');
     select.value = mode;
     select.parentElement.hidden = false;
-    select.onchange = () => {
-      mode = select.value;
-      apply();
-      try { localStorage.setItem(key, mode); } catch {}
-    };
+    select.onchange = () => save(select.value);
     for (const button of document.querySelectorAll('.copy-hash')) {
       button.hidden = false;
       button.onclick = async () => {
