@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; style-src 'self'; script-src 'sha256-g/LNMfwjWZh73Q5n5kIPoKy9a+JIAIbQPdZ8apG9B1I=' 'sha256-kdNQQQJ8KO5JDN1DIzoVS9b22M/L7kdLFCwaLTmH+uE=' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width"><script>(() => {
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'sha256-OFD+Cj33QVmGq+z9ucl3vxh0zj+4IFkCctUybd5XKps=' 'sha256-wEDpGjEViuo9V7OhLkHXxsn12e6yP42AOOG8YBQWpQE=' https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/; connect-src 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width"><script>(() => {
   const key = 'forsakesoul-theme';
   const system = matchMedia('(prefers-color-scheme: dark)');
   const shared = /(^|\.)forsakesoul\.cc$/.test(location.hostname);
@@ -6,8 +6,8 @@
   let mode = 'auto';
   function apply() {
     document.documentElement.dataset.theme = mode === 'auto' ? (system.matches ? 'dark' : 'light') : mode;
-    const select = document.querySelector('#theme');
-    if (select) select.value = mode;
+    for (const button of document.querySelectorAll('[data-theme-set]')) button.setAttribute('aria-pressed', String(button.dataset.themeSet === mode));
+    document.querySelector('[data-lamp]')?.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
   }
   function save(value) {
     if (!valid(value)) return;
@@ -36,59 +36,75 @@
   addEventListener('storage', event => { if (event.key === key) restore(); });
   system.addEventListener('change', apply);
   document.addEventListener('DOMContentLoaded', () => {
-    const header = document.querySelector('body > header');
-    if (header) {
-      let height = header.offsetHeight;
-      let edge = Math.max(0, scrollY);
-      const setHidden = hidden => header.classList.toggle('nav-hidden', hidden);
-      const measure = () => {
-        height = header.offsetHeight;
-        document.documentElement.style.setProperty('--nav-height', height + 'px');
-      };
-      measure();
-      new ResizeObserver(measure).observe(header);
-      header.addEventListener('focusin', () => setHidden(false));
-      addEventListener('scroll', () => {
-        // Clamp elastic scrolling on touch devices and ignore small direction changes.
-        const bottom = Math.max(0, document.documentElement.scrollHeight - innerHeight);
-        const y = Math.min(bottom, Math.max(0, scrollY));
-        if (y <= height || header.querySelector(':focus-visible')) {
-          setHidden(false);
-          edge = y;
-        } else if (header.classList.contains('nav-hidden')) {
-          edge = Math.max(edge, y);
-          if (edge - y >= 8) { setHidden(false); edge = y; }
-        } else {
-          edge = Math.min(edge, y);
-          if (y - edge >= 18) { setHidden(true); edge = y; }
-        }
-      }, {passive:true});
+    const english = () => document.documentElement.lang === 'en';
+    for (const button of document.querySelectorAll('[data-theme-set]')) {
+      button.parentElement.hidden = false;
+      button.onclick = () => save(button.dataset.themeSet);
     }
-    const select = document.querySelector('#theme');
-    select.value = mode;
-    select.parentElement.hidden = false;
-    select.onchange = () => save(select.value);
+    const lamp = document.querySelector('[data-lamp]');
+    if (lamp) {
+      lamp.hidden = false;
+      lamp.onclick = () => save(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    }
+    apply();
+    // The header holds one language switch per view. The footer and the menu press that one.
+    const shown = selector => document.querySelector('header ' + selector + '[data-lang="' + (english() ? 'en' : 'zh') + '"]') || document.querySelector('header ' + selector);
+    for (const button of document.querySelectorAll('[data-lang-proxy]')) {
+      const target = shown('.language');
+      button.hidden = !target?.href;
+      button.onclick = () => shown('.language').click();
+    }
+    const menu = document.querySelector('#menu'), opener = document.querySelector('[data-menu]');
+    if (menu?.showModal && opener) {
+      opener.hidden = false;
+      // Built when opened, from what the header shows now, so each link exists once in the page.
+      opener.onclick = () => {
+        const link = (from, label) => { const a = document.createElement('a'); a.href = from.getAttribute('href'); a.textContent = label; return a; };
+        const nav = document.createElement('nav');
+        const main = shown('nav');
+        nav.setAttribute('aria-label', main.getAttribute('aria-label'));
+        const home = link(shown('.brand'), english() ? 'Home' : '首页');
+        if (location.pathname === home.getAttribute('href')) home.setAttribute('aria-current', 'page');
+        nav.append(home, ...[...main.children].map(a => a.cloneNode(true)));
+        const row = document.createElement('p');
+        const account = document.querySelector('header .account'), language = shown('.language');
+        if (account) row.append(account.cloneNode(true));
+        if (language?.href) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'txt';
+          button.textContent = language.textContent;
+          button.onclick = () => { menu.close(); language.click(); };
+          row.append(button);
+        }
+        row.append(link(document.querySelector('footer .privacy'), english() ? 'Privacy (中文)' : '隐私说明'));
+        menu.querySelector('.menu-body').replaceChildren(nav, row);
+        menu.showModal();
+      };
+      menu.querySelector('[data-close]').onclick = () => menu.close();
+      menu.onclose = () => opener.focus({preventScroll: true});
+    }
     for (const button of document.querySelectorAll('.copy-hash')) {
       button.hidden = false;
       button.onclick = async () => {
         try {
           await navigator.clipboard.writeText(button.previousElementSibling.textContent);
-          button.textContent = '已复制';
+          button.textContent = english() ? 'Copied' : '已复制';
         } catch {
-          button.textContent = '请手动复制上方校验值';
+          button.textContent = english() ? 'Select the checksum above and copy it' : '请手动复制上方校验值';
         }
-        setTimeout(() => { button.textContent = '复制校验值'; }, 3000);
+        setTimeout(() => { button.textContent = english() ? 'Copy checksum' : '复制校验值'; }, 3000);
       };
     }
     for (const link of document.querySelectorAll('.installers a[download]')) {
       link.addEventListener('click', () => {
         const note = link.closest('section').querySelector('[role=status]');
-        note.textContent = '已请求下载，请在浏览器中查看进度。没有反应时可用下方备用链接。';
+        note.textContent = english() ? 'Download requested. Check the progress in your browser, or use the link below if nothing happens.' : '已请求下载，请在浏览器中查看进度。没有反应时可用下方备用链接。';
       });
     }
   });
 })();
-</script><title>找不到页面 · Forsakesoul</title><meta name="description" content="Forsakesoul 的独立开发作品、使用指南和技术文章。"><meta name="robots" content="noindex"><link rel="icon" href="/mark.svg"><link rel="alternate" type="application/rss+xml" title="Forsakesoul" href="https://forsakesoul.cc/rss.xml"><link rel="stylesheet" href="/_astro/Base.CLrz2Dyt.css"></head><body><a class="skip" href="#main">跳到正文</a><header><a class="brand" href="https://forsakesoul.cc/"><img src="/mark.svg" alt="" width="32" height="32">Forsakesoul</a><nav><a href="https://forsakesoul.cc/">首页</a><a href="https://forsakesoul.cc/projects/">产品</a><a href="https://forsakesoul.cc/downloads/">下载</a><a href="https://forsakesoul.cc/docs/">文档</a><a href="https://forsakesoul.cc/blog/">博客</a><a href="https://forsakesoul.cc/about/">关于</a></nav><button class="find-link" id="search-open" hidden aria-keyshortcuts="Control+k Meta+k">搜索</button></header><dialog id="finder" data-origin="https://forsakesoul.cc" aria-label="全站搜索"><section class="bar"><input type="search" placeholder="搜索产品、文章、文档和更新" aria-label="全站搜索"><button>关闭</button></section><section><div aria-live="polite"></div></section></dialog><main id="main"><section class="hero"><div><small>404</small><h1>找不到这个页面</h1><p>链接可能已过期。试试搜索文章，或从文档和产品目录继续查找。</p><a class="btn" href="https://forsakesoul.cc/">返回首页 →</a><a class="git" href="https://forsakesoul.cc/projects/">浏览产品</a><a class="git" href="https://forsakesoul.cc/blog/">搜索文章</a><a class="git" href="https://forsakesoul.cc/docs/">查阅文档</a></div></section></main><footer><span>© 2026 Forsakesoul</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">辽ICP备2026026516号-1</a><!--email_off--><a href="mailto:lfc060725@gmail.com">联系邮箱 · lfc060725@gmail.com</a><!--/email_off--><a href="https://forsakesoul.cc/en/">English</a><a href="https://forsakesoul.cc/lab/">实验室</a><a href="https://forsakesoul.cc/open/">公开记录</a><a href="https://forsakesoul.cc/now/">近况</a><a href="https://forsakesoul.cc/uses/">工具</a><a href="https://forsakesoul.cc/changelog/">更新</a><a href="https://forsakesoul.cc/rss.xml">RSS</a><div><a href="https://forsakesoul.cc/privacy/">隐私说明</a> · <small>本站访问统计不使用 Cookie。</small></div><a href="https://github.com/forsakesoul">GitHub ↗</a><label hidden>外观 <select id="theme"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></footer><script>document.addEventListener('DOMContentLoaded',()=>{
+</script><title>找不到页面 · Forsakesoul</title><meta name="description" content="Forsakesoul 的独立开发作品、使用指南和技术文章。"><meta name="robots" content="noindex"><link rel="icon" href="/mark.svg"><link rel="alternate" type="application/rss+xml" title="Forsakesoul" href="https://forsakesoul.cc/rss.xml"><link rel="preload" href="/fonts/site-hand.woff2" as="font" type="font/woff2" crossorigin><!-- The regional mirror keeps only assets that a page names, so the ones only the stylesheet uses are named here. --><meta name="mirror-assets" content="/_astro/cork.DKx_Df86.webp /_astro/fiber.Bc_DXOLA.webp /_astro/fiber-d.B7qSeaza.webp /_astro/torn.BIlOPJa0.svg /_astro/scrib-light.C1-b4QGj.svg /_astro/scrib-dark.kySW3zh3.svg /_astro/search.DKo0R7IE.svg /_astro/globe.BER_Pwvb.svg"><link rel="stylesheet" href="/_astro/Base.DPe03mXF.css"></head><body><a class="skip" href="#main">跳到正文</a><svg class="defs" aria-hidden="true"><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></svg><header><div class="w"><a class="brand" href="https://forsakesoul.cc/"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 0v7m0 26v7M0 20h7m26 0h7" stroke="currentColor" stroke-width="2.4"/><path d="M30 8 16 17l8 6z" fill="#d3222f"/><path d="M10 32l6-15 8 6z" fill="currentColor"/></svg><span>Forsakesoul<svg viewBox="0 0 150 9" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5c34-4 70-3 104-2 16 0 30-1 42-1M30 8c26-2 52-2 76-2"/></svg></span></a><nav aria-label="主导航"><a href="https://forsakesoul.cc/projects/"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path class="f1" d="M3 9h18v11H3z"/><path d="M3 9h18v11H3zM8 9V5h8v4M3 14h18M12 12.500v3"/></svg>产品</a><a href="https://forsakesoul.cc/downloads/"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path class="f2" d="M4 13h16v8H4z"/><path d="M4 13v8h16v-8M12 3v12M7.500 11l4.500 4.500L16.500 11"/></svg>下载</a><a href="https://forsakesoul.cc/docs/"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path class="f3" d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1z"/><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg>文档</a><a href="https://forsakesoul.cc/blog/"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path class="f4" d="M15 4l5 5L9 20l-6 1 1-6z"/><path d="M15 4l5 5L9 20l-6 1 1-6zM13 6l5 5M4 15l5 5"/></svg>博客</a><a href="https://forsakesoul.cc/about/"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path class="f5" d="M4 9h13v9c0 2-1 3-3 3H7c-2 0-3-1-3-3z"/><path d="M4 9h13v9c0 2-1 3-3 3H7c-2 0-3-1-3-3zM17 11c5-1 5 7 0 6M8 5.500c-1-1.500 1-2 0-3.500M13 5.500c-1-1.500 1-2 0-3.500"/></svg>关于</a></nav><div class="acts"><button class="find-link" id="search-open" hidden aria-keyshortcuts="Control+k Meta+k">搜索</button><button type="button" class="lamp" data-lamp hidden aria-label="夜间台灯"><svg viewBox="0 0 64 56" aria-hidden="true"><path class="ray" d="M6 46l-4 5M17 50l-1 6M29 49l3 6"/><path class="beam" d="M5 39 33 31 40 56H-4z"/><path class="arm" d="M52 52V30L38 12 24 17"/><path class="base" d="M42 52h20"/><circle class="jt" cx="52" cy="30" r="2.600"/><circle class="jt" cx="38" cy="12" r="2.600"/><path class="bulb" d="M12 37a7.500 7.500 0 0 0 14-4z"/><path class="shade" d="M15 20c6-5 11-5 14-2l6 13L5 40C5 31 9 24 15 20z"/></svg></button><button type="button" class="txt icon menu" data-menu hidden aria-haspopup="dialog" aria-label="菜单"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></div></header><dialog id="menu" class="full" aria-label="菜单"><div class="in"><div class="hd"><h2>菜单</h2><button type="button" class="txt icon" data-close aria-label="关闭"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div class="menu-body"></div><div class="seg" role="group" aria-label="外观"><button type="button" data-theme-set="auto" aria-pressed="false">跟随系统</button><button type="button" data-theme-set="light" aria-pressed="false">浅色</button><button type="button" data-theme-set="dark" aria-pressed="false">深色</button></div></div></dialog><dialog id="finder" data-origin="https://forsakesoul.cc" aria-label="全站搜索"><section class="bar"><input type="search" placeholder="搜索产品、文章、文档和更新" aria-label="全站搜索"><button>关闭</button></section><section><div aria-live="polite"></div></section></dialog><main id="main"><div class="w"><div class="sheet pad lost r-n10"><i class="pin"></i><small>404</small><h1>找不到这个页面</h1><p>链接可能已过期。试试搜索文章，或从文档和产品目录继续查找。</p><p class="ctas"><a class="btn" href="https://forsakesoul.cc/">返回首页</a><a class="btn o" href="https://forsakesoul.cc/projects/">浏览产品</a><a class="btn o" href="https://forsakesoul.cc/blog/">搜索文章</a><a class="btn o" href="https://forsakesoul.cc/docs/">查阅文档</a></p></div></div></main><footer><div class="w"><div class="ft"><nav aria-label="更多内容"><h2>更多内容</h2><ul><li><a href="https://forsakesoul.cc/now/">近况</a></li><li><a href="https://forsakesoul.cc/changelog/">更新</a></li><li><a href="https://forsakesoul.cc/open/">公开记录</a></li><li><a href="https://forsakesoul.cc/lab/">实验室</a></li><li><a href="https://forsakesoul.cc/uses/">我用的工具</a></li></ul></nav><section aria-label="订阅与联系"><h2>订阅与联系</h2><ul><li><a href="https://forsakesoul.cc/rss.xml">RSS</a></li><li><a href="https://github.com/forsakesoul">GitHub ↗</a></li><li><!--email_off--><a href="mailto:lfc060725@gmail.com" aria-label="发邮件到 lfc060725@gmail.com">lfc060725@gmail.com</a><!--/email_off--></li></ul></section><section aria-label="显示"><h2>显示</h2><div class="pf"><div class="seg" role="group" hidden aria-label="外观"><button type="button" data-theme-set="auto" aria-pressed="false">跟随系统</button><button type="button" data-theme-set="light" aria-pressed="false">浅色</button><button type="button" data-theme-set="dark" aria-pressed="false">深色</button></div></div></section></div><div class="legal"><p><span>© 2026 Forsakesoul</span><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">辽ICP备2026026516号-1</a></p><p><a class="privacy" href="https://forsakesoul.cc/privacy/">隐私说明</a><span>本站访问统计不使用 Cookie。</span></p></div></div></footer><script>document.addEventListener('DOMContentLoaded',()=>{
   const find=selector=>document.querySelector(selector);
   const brief=find('.trial input[type=text]');
   if(brief){
@@ -148,10 +164,41 @@
       const start=term?Math.max(0,row.text.indexOf(term)-24):0;
       return (start?'…':'')+row.body.slice(start,start+96)+(row.body.length>start+96?'…':'');
     }
+    // Arrows pick a result without leaving the field, and Enter opens it.
+    const shown=()=>results.querySelectorAll?[...results.querySelectorAll('a.row')]:[];
+    let picked=0;
+    function pick(next){
+      const links=shown();
+      if(!links.length)return;
+      picked=(next+links.length)%links.length;
+      links.forEach((a,i)=>{if(i===picked)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+      links[picked].scrollIntoView({block:'nearest'});
+    }
+    // Ranges mark the hits without putting anything into the text.
+    function mark(terms){
+      if(typeof CSS==='undefined'||!CSS.highlights||!results.querySelectorAll)return;
+      const ranges=[];
+      for(const part of results.querySelectorAll('a.row b,a.row span')){
+        const node=part.firstChild,text=node?.textContent.toLowerCase()??'';
+        for(const term of terms)for(let at=text.indexOf(term);at>=0;at=text.indexOf(term,at+term.length)){
+          const range=new Range();
+          range.setStart(node,at);range.setEnd(node,Math.min(node.length,at+term.length));
+          ranges.push(range);
+        }
+      }
+      CSS.highlights.set('finder',new Highlight(...ranges));
+    }
+    input.onkeydown=e=>{
+      if(e.isComposing)return;
+      const step={ArrowDown:1,ArrowUp:-1}[e.key];
+      if(step){e.preventDefault();pick(picked+step)}
+      else if(e.key==='Enter'&&shown()[picked]){e.preventDefault();shown()[picked].click()}
+    };
     function search(){
       if(!rows)return;
       const terms=lower(input.value).split(/\s+/).filter(Boolean);
       results.replaceChildren();
+      mark([]);
       if(!terms.length){status.textContent=en?'Type a word to find tools and articles.':'输入关键词，查找产品、文档章节、文章和更新。';return}
       const found=match(terms);
       for(const {row,source} of found.slice(0,limit)){
@@ -167,6 +214,8 @@
         }
         results.append(link);
       }
+      pick(0);
+      mark(terms);
       if(en){
         status.textContent=!found.length?'Nothing found in English. Try a shorter word.'
           :found.length+(found.length===1?' result':' results')+(found.length>limit?', showing the first '+limit+'. Add a word to narrow it down.':'');
@@ -357,17 +406,37 @@
     };
     if(box.id!=='digest')box.oninput();
   }
-  for(const pre of document.querySelectorAll('.handbook pre,.trial pre')){
-    const button=document.createElement('button');
-    const say=(zh,en)=>{button.textContent=document.documentElement.lang==='en'?en:zh};
-    const reset=()=>say('复制代码','Copy code');
-    button.className='copy-code';reset();
-    document.addEventListener('languageshown',reset);
-    button.onclick=async()=>{
-      try{await navigator.clipboard.writeText(pre.textContent);say('已复制','Copied')}
-      catch{say('请手动复制','Copy manually')}
+  // One owner for every code block; the button sits beside the pre, so its text stays the command alone.
+  const svg=shape=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+'</svg>';
+  const icons={copy:svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'),
+    done:svg('<path d="M5 13l4 4L19 7"/>'),failed:svg('<path d="M7 7l10 10M17 7L7 17"/>')};
+  const words={done:['已复制','Copied'],failed:['复制失败，请选中代码手动复制','Could not copy. Select the code and copy it by hand.']};
+  for(const pre of document.querySelectorAll('article.prose pre,.handbook pre,.trial pre')){
+    const box=document.createElement('div'),button=document.createElement('button'),note=document.createElement('span');
+    let state='copy',timer;
+    const show=next=>{
+      state=next;
+      const lang=document.documentElement.lang==='en'?1:0;
+      box.dataset.state=next;
+      button.innerHTML=icons[next];
+      button.setAttribute('aria-label',['复制代码','Copy code'][lang]);
+      note.textContent=words[next]?.[lang]??'';
     };
-    pre.before(button);
+    box.className='code-box';button.type='button';button.className='copy-code';
+    note.className='copy-note';note.setAttribute('role','status');
+    show('copy');
+    document.addEventListener('languageshown',()=>show(state));
+    button.onclick=async()=>{
+      clearTimeout(timer);
+      show('copy');
+      let next='done';
+      try{await navigator.clipboard.writeText(pre.textContent)}catch{next='failed'}
+      clearTimeout(timer);
+      show(next);
+      timer=setTimeout(()=>show('copy'),next==='done'?1800:6000);
+    };
+    pre.before(box);
+    box.append(button,pre,note);
   }
 });
 </script></body></html>
